@@ -118,6 +118,28 @@ describe('InlineEntityStrategy', () => {
     });
   });
 
+  describe('countValues', () => {
+    it('counts distinct non-empty values in the given libraries', async () => {
+      const execute = vi.fn().mockResolvedValueOnce({ rows: [{ total: 41 }] });
+      const strategy = makeStrategy({ execute });
+
+      await expect(strategy.countValues([1, 2])).resolves.toBe(41);
+
+      expect(execute).toHaveBeenCalledTimes(1);
+      const query = flattenSql(execute.mock.calls[0]![0]);
+      expect(query).toContain('count(DISTINCT bm.');
+      expect(query).toContain('(1,2)');
+    });
+
+    it('returns 0 without querying when there are no libraries', async () => {
+      const execute = vi.fn();
+      const strategy = makeStrategy({ execute });
+
+      await expect(strategy.countValues([])).resolves.toBe(0);
+      expect(execute).not.toHaveBeenCalled();
+    });
+  });
+
   describe('merge', () => {
     it('calls execute once per source value and returns affected book ids', async () => {
       const execute = vi

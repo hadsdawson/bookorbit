@@ -608,6 +608,18 @@ describe('EntityManagerService', () => {
     });
   });
 
+  describe('countPublishers', () => {
+    it('counts publishers in the libraries the user can see', async () => {
+      const { service, libraryService, strategies } = makeService();
+      (libraryService.findAccessibleLibraryIds as any).mockResolvedValue([3, 4]);
+      (strategies.publisher as any).countValues = vi.fn().mockResolvedValue(12);
+
+      await expect(service.countPublishers(mockUser)).resolves.toBe(12);
+      expect(libraryService.findAccessibleLibraryIds).toHaveBeenCalledWith(mockUser);
+      expect((strategies.publisher as any).countValues).toHaveBeenCalledWith([3, 4]);
+    });
+  });
+
   describe('merge', () => {
     it('scopes every mutation to libraries the user can edit, not every library they can read', async () => {
       const { service, strategies, libraryService } = makeService();

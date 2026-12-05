@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 vi.mock('../annotation/annotation.module', () => ({ AnnotationModule: class AnnotationModule {} }));
 vi.mock('../authors/authors.module', () => ({ AuthorsModule: class AuthorsModule {} }));
+vi.mock('../entity-manager/entity-manager.module', () => ({ EntityManagerModule: class EntityManagerModule {} }));
 vi.mock('../series/series.module', () => ({ SeriesModule: class SeriesModule {} }));
 vi.mock('../taxonomy/taxonomy.module', () => ({ TaxonomyModule: class TaxonomyModule {} }));
 

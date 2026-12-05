@@ -51,4 +51,6 @@ export interface BrowseCounts {
   annotations: number;
   /** Genres with books the viewer can see. Absent from servers that predate genre pages. */
   genres?: number;
+  /** Fork: distinct publishers. Only sent to people who can open the Publishers page. */
+  publishers?: number;
 }

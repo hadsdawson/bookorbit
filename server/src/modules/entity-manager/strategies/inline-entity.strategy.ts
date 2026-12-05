@@ -123,14 +123,7 @@ export abstract class InlineEntityStrategy implements EntityStrategy {
 
     const idsLiteral = sql.raw(`(${params.libraryIds.join(',')})`);
 
-    const countQuery = await this.db.execute<{ total: number }>(sql`
-      SELECT count(DISTINCT bm.${f})::int AS total
-      FROM book_metadata bm
-      JOIN books b ON b.id = bm.book_id
-      WHERE b.library_id IN ${idsLiteral}
-      AND bm.${f} IS NOT NULL AND bm.${f} <> ''
-      ${searchFilter}
-    `);
+    const total = await this.countDistinct(idsLiteral, searchFilter);
 
     const orderCol = params.sortBy === 'bookCount' ? 'book_count' : 'name';
     const orderDir = sql.raw(params.sortOrder === 'asc' ? 'ASC' : 'DESC');
@@ -149,8 +142,27 @@ export abstract class InlineEntityStrategy implements EntityStrategy {
 
     return {
       items: itemsQuery.rows.map((r) => ({ id: r.name, name: r.name, bookCount: r.bookCount })),
-      total: countQuery.rows[0]?.total ?? 0,
+      total,
     };
+  }
+
+  /** Distinct non-empty values across the given libraries: the same total the browse list reports. */
+  async countValues(libraryIds: number[]): Promise<number> {
+    if (libraryIds.length === 0) return 0;
+    return this.countDistinct(sql.raw(`(${libraryIds.join(',')})`), sql``);
+  }
+
+  private async countDistinct(idsLiteral: SQL, searchFilter: SQL): Promise<number> {
+    const f = sql.raw(this.rawFieldName);
+    const result = await this.db.execute<{ total: number }>(sql`
+      SELECT count(DISTINCT bm.${f})::int AS total
+      FROM book_metadata bm
+      JOIN books b ON b.id = bm.book_id
+      WHERE b.library_id IN ${idsLiteral}
+      AND bm.${f} IS NOT NULL AND bm.${f} <> ''
+      ${searchFilter}
+    `);
+    return result.rows[0]?.total ?? 0;
   }
 
   async merge(input: MergeInput): Promise<StrategyMergeResult> {

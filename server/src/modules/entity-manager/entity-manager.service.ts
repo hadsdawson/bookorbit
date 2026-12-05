@@ -57,7 +57,7 @@ export class EntityManagerService {
     genreStrategy: GenreStrategy,
     tagStrategy: TagStrategy,
     narratorStrategy: NarratorStrategy,
-    publisherStrategy: PublisherStrategy,
+    private readonly publisherStrategy: PublisherStrategy,
     languageStrategy: LanguageStrategy,
     private readonly seriesStrategy: SeriesStrategy,
     @Optional() private readonly genrePolicy?: GenrePolicyService,
@@ -238,6 +238,12 @@ export class EntityManagerService {
     });
 
     return { items: result.items, total: result.total, page: params.page ?? 1, pageSize: params.pageSize ?? 25 };
+  }
+
+  /** The Publishers page's total, for the sidebar badge. */
+  async countPublishers(user: RequestUser): Promise<number> {
+    const libraryIds = await this.libraryService.findAccessibleLibraryIds(user);
+    return this.publisherStrategy.countValues(libraryIds);
   }
 
   async merge(

@@ -270,6 +270,7 @@ export const SIDEBAR_NAV_REGISTRY: readonly SidebarNavEntry[] = [
     to: { name: 'publishers' },
     isActive: (route) => route.name === 'publishers' || route.name === 'publisher-detail',
     permission: 'library_edit_metadata',
+    badge: browseBadge('publishers'),
   },
   {
     id: 'genres',

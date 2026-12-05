@@ -32,5 +32,6 @@ import { TagStrategy } from './strategies/tag.strategy';
     LanguageStrategy,
     SeriesStrategy,
   ],
+  exports: [EntityManagerService],
 })
 export class EntityManagerModule {}

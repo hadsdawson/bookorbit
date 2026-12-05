@@ -1,7 +1,10 @@
+import { Permission } from '@bookorbit/types';
+
+import { PermissionService } from '../../common/services/permission.service';
 import { BrowseCountsService } from './browse-counts.service';
 
-function reqUser(id = 7) {
-  return { id, isSuperuser: false, permissions: [], contentFilters: undefined } as never;
+function reqUser(id = 7, permissions: Permission[] = []) {
+  return { id, isSuperuser: false, permissions, contentFilters: undefined } as never;
 }
 
 function makeService() {
@@ -9,8 +12,16 @@ function makeService() {
   const seriesService = { countAll: vi.fn().mockResolvedValue(312) };
   const annotationHubService = { countActive: vi.fn().mockResolvedValue(18000) };
   const taxonomyService = { countVisible: vi.fn().mockResolvedValue(87) };
-  const service = new BrowseCountsService(authorsService as never, seriesService as never, annotationHubService as never, taxonomyService as never);
-  return { service, authorsService, seriesService, annotationHubService, taxonomyService };
+  const entityManagerService = { countPublishers: vi.fn().mockResolvedValue(53) };
+  const service = new BrowseCountsService(
+    authorsService as never,
+    seriesService as never,
+    annotationHubService as never,
+    taxonomyService as never,
+    entityManagerService as never,
+    new PermissionService(),
+  );
+  return { service, authorsService, seriesService, annotationHubService, taxonomyService, entityManagerService };
 }
 
 describe('BrowseCountsService', () => {
@@ -20,6 +31,28 @@ describe('BrowseCountsService', () => {
     await expect(service.getCounts(reqUser())).resolves.toEqual({ authors: 1234, series: 312, annotations: 18000, genres: 87 });
     expect(annotationHubService.countActive).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
     expect(taxonomyService.countVisible).toHaveBeenCalledWith('genre', expect.objectContaining({ id: 7 }));
+  });
+
+  it('adds the publisher total for people who can open the Publishers page', async () => {
+    const { service, entityManagerService } = makeService();
+
+    await expect(service.getCounts(reqUser(7, [Permission.LibraryEditMetadata]))).resolves.toEqual({
+      authors: 1234,
+      series: 312,
+      annotations: 18000,
+      genres: 87,
+      publishers: 53,
+    });
+    expect(entityManagerService.countPublishers).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
+  });
+
+  it('leaves the publisher total out, without counting, for people who cannot open the Publishers page', async () => {
+    const { service, entityManagerService } = makeService();
+
+    const counts = await service.getCounts(reqUser());
+
+    expect(counts).not.toHaveProperty('publishers');
+    expect(entityManagerService.countPublishers).not.toHaveBeenCalled();
   });
 
   it('serves repeat requests from the cache instead of re-querying', async () => {
